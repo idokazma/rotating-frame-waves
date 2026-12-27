@@ -81,12 +81,19 @@
     <figure><img src="figures/mirror.png" alt="Four maps: the wave and its phase change, in free space and inside a perfect mirror" loading="lazy"><figcaption>Top: the wave. Bottom: its change of phase at Ω/ω = 5×10⁻⁴. Left without a mirror, right with a perfect one.</figcaption></figure>
   </article>
   <article><div>
-    <h3>Symmetry decides how much a mirror helps an array</h3>
-    <p>Arrays that look the same after a third of a turn or less keep pairs of matched resonances, and their peak response grows as <i>Q</i><sup>3/2</sup>, where <i>Q</i> is the quality factor of the cavity. At high <i>Q</i>, random arrays gain only as <i>Q</i><sup>1/2</sup>.</p>
-    <p>There is a limit. The empty cavity with an off-center source responds more strongly than every array we studied at the same <i>Q</i>. The mirror helps the array, but the array does not help the cavity.</p>
-    <p>We also compared the <a href="demos/array2024/index.html#packing">steepest scatterer with a ring of the same area</a>, for up to 1000 scatterers, with and without a mirror.</p>
+    <h3>A mirror makes the 2024 array feel rotation more strongly</h3>
+    <p>Fifteen scatterers sit on a spiral around the source. When they turn slowly, their currents barely move. Put a mirror that reflects 69% of the power around them, and the currents change about five times as much. They also vary much faster with the rotation rate, because the light crosses the array again and again.</p>
+    <p><a href="demos/array2024/index.html">Follow each scatterer in the interactive version</a></p>
     <p class="fine">Draft paper: Enhancing the rotation response of scatterer arrays and Sagnac loops with a circular mirror</p></div>
-    <figure><img src="figures/arrays.png" alt="Two charts of peak rotation response against quality factor for random, sixfold, loop and empty cavities" loading="lazy"><figcaption>Peak response to rotation against <i>Q</i>. Top: at fixed source power. Bottom: relative to the field itself.</figcaption></figure>
+    <figure><img src="figures/array-currents.png" alt="Current of 15 scatterers against rotation rate: nearly flat lines without a mirror, strongly varying lines with one" loading="lazy"><figcaption>Current |I| in each of the 15 scatterers against rotation rate, on the same vertical scale. Typical change (rms): 0.7% without the mirror, 3.6% with it.</figcaption></figure>
+  </article>
+  <article><div>
+    <h3>Packed closely, one scatterer can respond more steeply than a ring</h3>
+    <p>Add scatterers to the same area, and the steepest one reacts more sharply to rotation, both in current and in phase. With 1000 scatterers in a 96% mirror, its current changes 74 times as steeply as the output of a one-turn Sagnac ring, and its phase acts like a ring of 89 times the area. Without a mirror, it stays about 100 times below the ring.</p>
+    <p>Most of that gain sits in dim scatterers. Among the bright ones, the best reach 6 to 7 times the ring. This compares slopes, not light: at equal source power, the ring still beats every single scatterer here.</p>
+    <p><a href="demos/array2024/index.html#packing">Change the number of scatterers yourself</a></p>
+    <p class="fine">From the same draft paper, with new results for the phase</p></div>
+    <figure><img src="figures/array-packing.png" alt="Two charts of the steepest scatterer relative to a ring, by current and by phase, against the number of scatterers, for no mirror, a 69% mirror and a 96% mirror" loading="lazy"><figcaption>The steepest scatterer compared with the ring (dashed line, 1), against the number of scatterers. Medians, with the middle 68% shaded.</figcaption></figure>
   </article>
 </div></section>
 
@@ -97,7 +104,7 @@
     <li><b>Breach of symmetries in rotating arrays and metamaterials observed in their rest frame</b>I. Kazma and B. Z. Steinberg, URSI EMTS (2019). <a href="https://arxiv.org/abs/1908.05172">Read on arXiv</a></li>
     <li><b>Two-dimensional Green’s function theory for the electrodynamics of a rotating medium</b>B. Z. Steinberg, A. Shamir and A. Boag, Phys. Rev. E 74, 016608 (2006). <a href="https://doi.org/10.1103/PhysRevE.74.016608">Read at the publisher</a></li>
   </ul>
-  <p class="fine">Research by Ido Kazma. The four results above come from drafts that have not been peer reviewed.</p>
+  <p class="fine">Research by Ido Kazma. The results above come from drafts that have not been peer reviewed.</p>
 </div></section>
 </main>
 <script src="field.js"></script>
