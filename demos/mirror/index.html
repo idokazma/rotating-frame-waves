@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>G with and without a mirror</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceae4);--soft:light-dark(#555a66,#a9adb8);--line:light-dark(#d9dbe1,#333a46);--red:light-dark(#c1121f,#ff7a7f);--blue:light-dark(#0b4f8a,#79b8f2);--mid:light-dark(#fff,#0f1217)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:clamp(20px,3vw,44px) max(4vw,16px)}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.06;margin:0;font-weight:600;text-wrap:balance}h2{font-size:clamp(20px,2.2vw,26px);line-height:1.15;margin:0;font-weight:600}
+p{margin:8px 0 0;max-width:68ch}.note{font-size:14px;color:var(--soft);line-height:1.45}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,28px);margin-top:16px}
+.pair h2{margin-bottom:8px}canvas{display:block;width:100%;aspect-ratio:1;touch-action:pan-y;cursor:crosshair}
+.key{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;font-variant-numeric:tabular-nums}#bar{height:12px;aspect-ratio:auto;width:min(260px,40vw);cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button{font:inherit;min-height:44px;padding:6px 14px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer;border-radius:3px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.35;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px clamp(20px,3vw,48px);margin-top:18px}
+label{display:flex;justify-content:space-between;gap:12px;font-weight:600}output{font-variant-numeric:tabular-nums;font-weight:400}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue)}
+.low{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:clamp(28px,4vw,48px);border-top:1.5px solid var(--ink);padding-top:22px}
+svg{display:block;width:100%;height:300px;margin-top:10px}svg text{font:14px Literata,Georgia,serif;fill:var(--ink)}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:600}
+.eq{overflow-x:auto;font-size:17px;white-space:nowrap;padding:10px 0 6px}#warn{border:1.5px solid var(--red);padding:8px 12px;margin-top:12px;max-width:none}
+@media(max-width:760px){.low{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:minmax(0,1fr)}.pair h2{font-size:17px}table{font-size:14px}}
+</style></head><body><a href="../../index.html" style="display:block;background:#0a474d;color:#fff;padding:10px max(4vw,16px);font:600 16px/24px system-ui,sans-serif;text-decoration:none">Back to Waves in a rotating frame</a><main>
+<h1>The rotating Green function, with and without a round mirror</h1>
+<div class="row" id="view" role="group" aria-label="What to show"></div>
+<div class="pair"><section><h2>Without mirror</h2><canvas id="c0" width="280" height="280" role="img" aria-label="Map of G in open space"></canvas></section>
+<section><h2>With mirror</h2><canvas id="c1" width="280" height="280" role="img" aria-label="Map of G inside the round mirror"></canvas></section></div>
+<div class="key"><span id="lo"></span><canvas id="bar" width="256" height="1" aria-hidden="true"></canvas><span id="hi"></span></div>
+<p class="note" id="cap" style="max-width:none"></p>
+<p id="warn" hidden></p>
+<div class="row"><span>Click or drag on a map to move the</span><span id="tool" role="group" aria-label="Point to move" style="display:flex;gap:8px"></span><button id="mid">Source to centre</button><button id="play">Pause wave</button></div>
+<div class="ctl"><div><label for="om">Rotation rate Ω/ω <output id="omO"></output></label><input id="om" type="range" min="-20" max="20" step="1" value="5"></div>
+<div><label for="b">Mirror radius <output id="bO"></output></label><input id="b" type="range" min="1.5" max="5" step="0.01" value="3.61"></div></div>
+<div class="row"><span id="wall" role="group" aria-label="Mirror" style="display:flex;flex-wrap:wrap;gap:8px"></span><span id="pol" role="group" aria-label="Polarization" style="display:flex;flex-wrap:wrap;gap:8px"></span></div>
+<div class="low"><section><h2>Phase of G at the observer</h2><svg id="chart" role="img" aria-label="Phase change at the observer against rotation rate, with and without the mirror"></svg>
+<table><thead><tr><th>At the observer</th><th>Without</th><th>With mirror</th></tr></thead><tbody id="tab"></tbody></table></section>
+<section><h2>What is plotted</h2>
+<p>G is the field at each point from a unit line source, seen in the rotating frame. The rotation axis is at the centre of the mirror.</p>
+<p>Without the mirror, G is the outgoing wave times the Sagnac phase:</p><div class="eq">G₀ = (i/4) H₀(kR) · exp[iα ẑ·(r′×r)]</div>
+<p>The mirror adds one reflected wave for each angular order m:</p><div class="eq">G = G₀ + (i/4) Σₘ Rₘ Jₘ(κₘρ) Jₘ(κₘρ′) e<sup>im(θ−θ′)</sup></div>
+<div class="eq">α = ωΩ/c², &nbsp; κₘ = √(k² + 2mα)</div>
+<p>A perfect mirror with no loss has a real G at rest, so its wave stands still in place and only pulses. Without a mirror the wave travels outward.</p>
+<p>Near a resonance of the closed mirror, a small rotation is enough to flip the phase by about 180°. A mirror that leaks makes this step smoother.</p>
+<p class="note">Vacuum, no scatterers, first order in Ω. The rotation rates here are exaggerated so that the change can be seen. TM shows E<sub>z</sub> and TE shows H<sub>z</sub>. The partly reflecting mirrors are lossless thin sheets, quoted at normal incidence, and are available for TM only.</p></section></div>
+</main><script>
+/* MATH: k0 = 1, lengths in 1/k0 */
+function jy(M,x){ // J_0..J_M and Y_0..Y_M at real x>0
+  const J=new Float64Array(M+2),Y=new Float64Array(M+2);if(x<1e-9){J[0]=1;Y.fill(-1e300);return{J,Y}}
+  let n=2*Math.ceil((Math.max(M+2,x)+18+Math.sqrt(40*Math.max(M,x)))/2),a=0,c=1e-300,s=0,y=0,z=0;
+  for(let i=n;i>0;i--){let t=2*i/x*c-a;a=c;c=t;if(Math.abs(c)>1e250){a*=1e-250;c*=1e-250;s*=1e-250;y*=1e-250;z*=1e-250;for(let q=i;q<=M+1;q++)J[q]*=1e-250}
+    if(i-1<=M+1)J[i-1]=c;if((i-1)%2===0){if(i-1){s+=2*c;const h=(i-1)/2;y+=(h%2?1:-1)*c/h}else s+=c}else if(i>2){const h=(i-2)/2;z+=(h%2?-1:1)*(i-1)*c/(h*(h+1))}}
+  for(let q=0;q<=M+1;q++)J[q]/=s;y/=s;z/=s;
+  Y[0]=2/Math.PI*((Math.log(x/2)+.5772156649015329)*J[0]+2*y);Y[1]=2/Math.PI*(-J[0]/x+(Math.log(x/2)-.4227843350984671)*J[1]-z);
+  for(let i=1;i<=M;i++)Y[i+1]=2*i/x*Y[i]-Y[i-1];return{J,Y}}
+function wallR(b,nu,pol,V){ // orders -M..M
+  const M=Math.ceil(b)+24,m=[],K=[],R=[];
+  for(let i=-M;i<=M;i++){const k=Math.sqrt(1+2*i*nu),a=Math.abs(i),x=k*b,{J,Y}=jy(a,x);let j=J[a],y=Y[a];
+    if(pol==='TE'){j=(a?J[a-1]:-J[1])-(a?a/x*J[a]:0);y=(a?Y[a-1]:-Y[1])-(a?a/x*Y[a]:0)}
+    if(V===Infinity)R.push([-1,-y/j]);
+    else{const hr=j*j-y*y,hi=2*j*y,dr=V*j*j,di=2/(Math.PI*b)+V*j*y,d=dr*dr+di*di;R.push([-V*(hr*dr+hi*di)/d,-V*(hi*dr-hr*di)/d])} // dielectric film: slope jump -V
+    m.push(i);K.push(k)}return{M,m,K,R}}
+const free=(x,y,X,Y,nu)=>{const r=Math.max(Math.hypot(x-X,y-Y),1e-6),{J,Y:N}=jy(0,r),f=nu*(X*y-Y*x),c=Math.cos(f)/4,s=Math.sin(f)/4;return[-N[0]*c-J[0]*s,J[0]*c-N[0]*s]};
+function refl(w,x,y,X,Y){const r=Math.hypot(x,y),q=Math.hypot(X,Y),t=Math.atan2(y,x)-Math.atan2(Y,X);let a=0,b=0;
+  w.m.forEach((m,i)=>{const n=Math.abs(m),p=jy(n,w.K[i]*r).J[n]*jy(n,w.K[i]*q).J[n]/4,c=Math.cos(m*t),s=Math.sin(m*t),[u,v]=w.R[i];a-=p*(u*s+v*c);b+=p*(u*c-v*s)});return[a,b]}
+/* END MATH */
+{
+const $=i=>document.getElementById(i),L=2*Math.PI,N=280,NR=240,NT=384;
+const S={view:'wave',tool:'observer',V:Infinity,pol:'TM',src:[1.3,.5],obs:[-1.35,1.75],play:!matchMedia('(prefers-reduced-motion:reduce)').matches};
+const opts=(id,key,list)=>{$(id).innerHTML=list.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=key==='V'?+b.dataset.v:b.dataset.v;if(key==='pol'&&S.pol==='TE')S.V=Infinity;press();dirty=true}};
+const press=()=>{for(const [id,k] of [['view','view'],['tool','tool'],['wall','V'],['pol','pol']])for(const b of $(id).children){b.setAttribute('aria-pressed',String(S[k])===b.dataset.v);if(id==='wall')b.disabled=S.pol==='TE'&&b.dataset.v!=='Infinity'}$('play').hidden=S.view!=='wave'};
+let dirty=true,F=null,T=0;
+opts('view','view',[['wave','Wave'],['abs','Strength |G|'],['phase','Phase change from rotation'],['dabs','Strength change from rotation']]);
+opts('tool','tool',[['observer','Observer'],['source','Source']]);
+opts('wall','V',[['Infinity','Perfect mirror'],['10','96% reflecting'],['3','69% reflecting']]);opts('pol','pol',[['TM','TM'],['TE','TE']]);
+const h0=(()=>{const n=9000,h=.01,A=new Float64Array(n),B=new Float64Array(n);for(let i=1;i<n;i++){const q=jy(0,i*h);A[i]=q.J[0];B[i]=q.Y[0]}A[0]=1;B[0]=B[1];return{h,A,B,n}})();
+function field(b,nu){ // [free, with mirror] on the pixel grid: interleaved re, im
+  const X=S.src[0]*L,Y=S.src[1]*L,H=b*1.06,A=new Float32Array(2*N*N),B=new Float32Array(2*N*N),w=wallR(b,nu,S.pol,S.V),q=Math.hypot(X,Y),t0=Math.atan2(Y,X),P=new Float64Array((NR+1)*NT*2);
+  const cs=Float64Array.from({length:NT},(_,j)=>Math.cos(2*Math.PI*j/NT)),sn=Float64Array.from({length:NT},(_,j)=>Math.sin(2*Math.PI*j/NT));
+  w.m.forEach((m,i)=>{const n=Math.abs(m),K=w.K[i],g=jy(n,K*q).J[n]/4,[u,v]=w.R[i],c=Math.cos(m*t0),s=-Math.sin(m*t0),ar=-g*(u*s+v*c),ai=g*(u*c-v*s);if(Math.hypot(ar,ai)*Math.abs(jy(n,K*b).J[n])<1e-7)return;
+    for(let r=0;r<=NR;r++){const f=jy(n,K*b*r/NR).J[n];if(Math.abs(f)<1e-14)continue;const fr=f*ar,fi=f*ai;for(let j=0,o=r*NT*2;j<NT;j++,o+=2){const z=((m*j)%NT+NT)%NT;P[o]+=fr*cs[z]-fi*sn[z];P[o+1]+=fr*sn[z]+fi*cs[z]}}});
+  for(let i=0,p=0;i<N;i++)for(let j=0;j<N;j++,p+=2){const x=((j+.5)/N*2-1)*H,y=(1-(i+.5)/N*2)*H,d=Math.max(Math.hypot(x-X,y-Y),.02)/h0.h,k=Math.min(d|0,h0.n-2),e=d-k,J=h0.A[k]*(1-e)+h0.A[k+1]*e,Q=h0.B[k]*(1-e)+h0.B[k+1]*e,f=nu*(X*y-Y*x),c=Math.cos(f)/4,s=Math.sin(f)/4;
+    A[p]=-Q*c-J*s;A[p+1]=J*c-Q*s;const r=Math.hypot(x,y)/b*NR;if(r>=NR){B[p]=NaN;continue}
+    const t=((Math.atan2(y,x)/(2*Math.PI)+1)%1)*NT,a=r|0,u=r-a,g=(t|0)%NT,v=t-(t|0),g1=(g+1)%NT;
+    for(const z of [0,1]){const P2=(R,G)=>P[(R*NT+G)*2+z];B[p+z]=A[p+z]+(1-u)*((1-v)*P2(a,g)+v*P2(a,g1))+u*((1-v)*P2(a+1,g)+v*P2(a+1,g1))}}
+  return[A,B]}
+const rgb=v=>{const d=document.createElement('canvas').getContext('2d');const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);d.fillStyle=getComputedStyle(e).color;e.remove();d.fillRect(0,0,1,1);return[...d.getImageData(0,0,1,1).data].slice(0,3)};
+let C={};const colours=()=>{C={red:rgb('--red'),blue:rgb('--blue'),mid:rgb('--mid'),ink:rgb('--ink')}};
+const ramp=v=>{v=Math.max(-1,Math.min(1,v));const p=v>0?C.red:C.blue,a=Math.pow(Math.abs(v),.8);return p.map((q,i)=>C.mid[i]+(q-C.mid[i])*a)};
+const fmt=(v,d=2)=>v.toFixed(d).replace('-','−');
+function compute(){dirty=false;const b=$('b').value*L,nu=$('om').value*1e-4;for(const p of [S.src,S.obs]){const r=Math.hypot(...p),m=.9*b/L;if(r>m){p[0]*=m/r;p[1]*=m/r}}
+  $('omO').textContent=nu?fmt(nu*1e3,1)+' × 10⁻³':'0 (at rest)';$('bO').textContent=fmt(b/L)+' λ';
+  const g=field(b,nu),z=S.view==='phase'||S.view==='dabs'?field(b,0):null;F={b,nu,g,D:null};
+  const val=[0,1].map(q=>{if(S.view==='wave')return null;const D=new Float32Array(N*N);for(let i=0;i<N*N;i++){const a=g[q][2*i],c=g[q][2*i+1];
+    if(S.view==='abs')D[i]=Math.hypot(a,c);else{const x=z[q][2*i],y=z[q][2*i+1];D[i]=S.view==='phase'?Math.atan2(c*x-a*y,a*x+c*y)*180/Math.PI:Math.hypot(a,c)-Math.hypot(x,y)}}return D});
+  const mags=[];for(const q of [0,1])for(let i=0;i<N*N;i+=7){const v=S.view==='wave'?Math.hypot(g[q][2*i],g[q][2*i+1]):Math.abs(val[q][i]);if(v===v)mags.push(v)}mags.sort((a,b)=>a-b);
+  F.D=val;F.s=S.view==='phase'?90:Math.max(mags[mags.length*.97|0],S.view==='dabs'?.002:1e-6);
+  const u=S.view==='phase'?'°':'';$('hi').textContent=S.view==='phase'?'+90°':(S.view==='abs'?'':'+')+F.s.toPrecision(2);$('lo').textContent=S.view==='abs'?'0':S.view==='phase'?'−90°':'−'+F.s.toPrecision(2);
+  $('cap').textContent={wave:'The wave Re(G e^(−iωt)) at one moment. Both maps use the same colour scale.',abs:'Strength of G. Both maps use the same colour scale, so a darker map holds more field.',phase:'Phase of G at this Ω minus its phase at rest. Changes beyond 90° keep the full colour.',dabs:'|G| at this Ω minus |G| at rest. Both maps use the same colour scale.'}[S.view]+' Dot: source. Ring: observer. Circle: mirror (dashed where there is none).';
+  const bc=$('bar').getContext('2d'),im=bc.createImageData(256,1);for(let i=0;i<256;i++)im.data.set([...ramp(S.view==='abs'?i/255:i/127.5-1),255],i*4);bc.putImageData(im,0,0);
+  probe(b,nu);paint()}
+const LUT=()=>{const t=new Uint8ClampedArray(513*3);for(let i=0;i<=512;i++)t.set(ramp(i/256-1),i*3);return t};let lut;
+function paint(){if(!F)return;const c=Math.cos(T),s=Math.sin(T);
+  for(const q of [0,1]){const x=$('c'+q).getContext('2d'),im=x.createImageData(N,N),d=im.data,g=F.g[q],D=F.D[q];
+    for(let i=0;i<N*N;i++){let v=D?D[i]:g[2*i]*c+g[2*i+1]*s;if(v!==v||g[2*i]!==g[2*i])continue;v=Math.max(-1,Math.min(1,v/F.s));const k=Math.round((v+1)*256)*3;d[4*i]=lut[k];d[4*i+1]=lut[k+1];d[4*i+2]=lut[k+2];d[4*i+3]=255}
+    x.putImageData(im,0,0);const px=p=>[(p[0]*L/F.b/1.06+1)*N/2,(1-p[1]*L/F.b/1.06)*N/2],ink=`rgb(${C.ink})`,bg=`rgb(${C.mid})`;
+    x.strokeStyle=ink;x.lineWidth=q?3:1;x.setLineDash(q?[]:[4,5]);x.beginPath();x.arc(N/2,N/2,N/2.12,0,7);x.stroke();x.setLineDash([]);
+    let [X,Y]=px(S.src);x.fillStyle=ink;x.strokeStyle=bg;x.lineWidth=2;x.beginPath();x.arc(X,Y,5,0,7);x.fill();x.stroke();[X,Y]=px(S.obs);x.lineWidth=5;x.beginPath();x.arc(X,Y,6,0,7);x.stroke();x.strokeStyle=ink;x.lineWidth=2;x.stroke()}}
+function at(b,nu){const o=S.obs.map(v=>v*L),s=S.src.map(v=>v*L),a=free(...o,...s,nu),r=refl(wallR(b,nu,S.pol,S.V),...o,...s);return[a,[a[0]+r[0],a[1]+r[1]]]}
+const dph=(g,z)=>Math.atan2(g[1]*z[0]-g[0]*z[1],g[0]*z[0]+g[1]*z[1])*180/Math.PI;let curve=null;
+function probe(b,nu){const z=at(b,0),g=at(b,nu),abs=v=>Math.hypot(...v);
+  $('tab').innerHTML=[['Strength at rest',...z.map(v=>abs(v).toFixed(3))],['Strength at this Ω',...g.map(v=>abs(v).toFixed(3))],['Strength change',...g.map((v,i)=>fmt(100*(abs(v)/abs(z[i])-1),1)+'%')],['Phase change',...g.map((v,i)=>fmt(dph(v,z[i]),1)+'°')]].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+  const xs=Array.from({length:121},(_,i)=>(i-60)/3e4);curve={nu,p:xs.map(v=>[v,at(b,v).map((q,i)=>dph(q,z[i]))])};
+  $('warn').hidden=abs(z[1])<1.5&&abs(g[1])<1.5;$('warn').textContent='This radius is close to a cavity resonance, where G of a lossless mirror grows without limit. Change the radius a little, or choose a partly reflecting mirror.';chart()}
+function chart(){if(!curve)return;const e=$('chart'),W=e.clientWidth,H=300,l=52,r=14,t=36,B=44;
+  const un=i=>{let o=0,q=null;return curve.p.map(([v,a])=>{let y=a[i];if(q!==null){while(y+o-q>180)o-=360;while(y+o-q<-180)o+=360}q=y+o;return[v,q]})};const P=[0,1].map(i=>{const u=un(i),z=u[60][1];return u.map(([v,y])=>[v,y-z])});
+  const top=Math.max(10,...P.flat().map(p=>Math.abs(p[1]))),st=[5,10,20,30,45,60,90,180,360].find(s=>top/s<=2.6)||720,m=Math.max(top*1.08,st),x=v=>l+(v+.002)/.004*(W-l-r),y=v=>t+(m-v)/(2*m)*(H-t-B);let s='';
+  for(let v=-Math.floor(m/st)*st;v<=m;v+=st)s+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${y(v)+5}" text-anchor="end">${fmt(v,0)}°</text>`;
+  for(const v of [-2,-1,0,1,2])s+=`<text x="${x(v/1e3)}" y="${H-B+20}" text-anchor="middle">${fmt(v,0)}</text>`;s+=`<text x="${(l+W-r)/2}" y="${H-4}" text-anchor="middle">Ω/ω (×10⁻³)</text><line x1="${x(curve.nu)}" x2="${x(curve.nu)}" y1="${t}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="3 4"/>`;
+  P.forEach((p,i)=>{s+=`<polyline fill="none" stroke="var(${i?'--red':'--blue'})" stroke-width="2.5" points="${p.map(([a,b])=>x(a).toFixed(1)+','+y(b).toFixed(1)).join(' ')}"/>`});
+  s+=[['--blue','Without mirror'],['--red','With mirror']].map(([c,n],i)=>`<g transform="translate(${l+i*140},14)"><line x2="20" stroke="var(${c})" stroke-width="3"/><text x="26" y="5" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${n}</text></g>`).join('');e.innerHTML=s}
+for(const q of [0,1]){const c=$('c'+q),mv=e=>{const r=c.getBoundingClientRect(),H=F.b*1.06/L;S[S.tool==='source'?'src':'obs']=[((e.clientX-r.left)/r.width*2-1)*H,(1-(e.clientY-r.top)/r.height*2)*H];dirty=true};let on=false;c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);mv(e)};c.onpointermove=e=>on&&mv(e);c.onpointerup=c.onpointercancel=()=>on=false}
+$('mid').onclick=()=>{S.src=[0,0];dirty=true};$('play').onclick=()=>{S.play=!S.play;$('play').textContent=S.play?'Pause wave':'Play wave'};$('play').textContent=S.play?'Pause wave':'Play wave';
+$('om').oninput=$('b').oninput=()=>dirty=true;const theme=()=>{colours();lut=LUT();dirty=true};
+const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);const ro=new ResizeObserver(chart);ro.observe($('chart'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S:{...S,V:String(S.V)},om:$('om').value,b:$('b').value}));
+const start=d=>{if(d?.S){Object.assign(S,d.S);S.V=+S.V;$('om').value=d.om;$('b').value=d.b}press();theme();let last=0;const loop=t=>{const dt=Math.min(t-last,100);last=t;if(dirty)compute();else if(S.play&&S.view==='wave'){T+=dt*.0035;paint()}requestAnimationFrame(loop)};requestAnimationFrame(loop)};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>

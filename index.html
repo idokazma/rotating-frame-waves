@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Waves in a rotating frame</title>
+<meta name="description" content="Green's functions, small scatterers, mirrors and arrays for electromagnetic waves seen by an observer who rotates with the sources.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="hero">
+  <div class="say">
+    <nav aria-label="Sections"><a href="#formula">Formula</a><a href="#demos">Demos</a><a href="#results">Results</a><a href="#papers">Papers</a></nav>
+    <div>
+      <h1>Waves in a rotating frame</h1>
+      <p>Two sources and you, the observer, turn together. At rest, the bright and dark beams between the sources run straight. Under rotation they bend into spirals.</p>
+    </div>
+    <div class="ctl">
+      <label for="rate"><span>Rotation rate</span><output id="out" for="rate"></output></label>
+      <input id="rate" type="range" min="-10" max="10" step="0.1" value="6">
+      <div class="btns"><button id="rest" type="button">Stop rotating</button><button id="play" type="button">Pause wave</button></div>
+      <p class="fine">Illustration. These rates are far beyond any real device, so that the bending can be seen, and beyond the range where the first-order formula is accurate.</p>
+    </div>
+  </div>
+  <canvas id="field" role="img" aria-label="Wave field of two sources in the rotating frame. The interference beams bend as the rotation rate grows."></canvas>
+</header>
+
+<main id="main">
+<section id="formula" class="sun"><div class="in">
+  <h2>Rotation adds two things to the wave from a point source</h2>
+  <p class="lead">Up to a constant, the Green’s function <b>G</b> gives the electric field at <b>r</b> from a small source at <b>r</b>′, both fixed in a medium that turns slowly at rate <b>Ω</b>. To first order in the rate, it is the field at rest with a phase in front and one extra term.</p>
+  <div class="eq" tabindex="0" role="group" aria-label="Main equation">
+  <math display="block"><mrow><mover><mi>𝐆</mi><mo stretchy="false">¯</mo></mover><mo>=</mo>
+    <msup class="p1"><mi>e</mi><mrow><mi>i</mi><mi mathvariant="normal">Φ</mi></mrow></msup><mspace width=".25em"/>
+    <mo stretchy="true">{</mo>
+    <mrow class="p2"><mo stretchy="true">[</mo><mover><mi>𝐈</mi><mo stretchy="false">¯</mo></mover><mo>+</mo><mfrac><mrow><mo>∇</mo><mo>∇</mo></mrow><msup><mi>k</mi><mn>2</mn></msup></mfrac><mo stretchy="true">]</mo><mi>g</mi><mo stretchy="false">(</mo><mi>R</mi><mo stretchy="false">)</mo></mrow>
+    <mo>+</mo>
+    <mrow class="p3"><mfrac><mrow><mi>i</mi><mo>−</mo><mi>k</mi><mi>R</mi></mrow><mrow><msup><mi>n</mi><mn>2</mn></msup><mi>ω</mi></mrow></mfrac><mi>g</mi><mo stretchy="false">(</mo><mi>R</mi><mo stretchy="false">)</mo><mspace width=".15em"/><mo stretchy="false">[</mo><mi>𝛀</mi><mo>×</mo><mo stretchy="false">]</mo></mrow>
+    <mo stretchy="true">}</mo></mrow></math>
+  </div>
+  <div class="eq small" tabindex="0" role="group" aria-label="Definitions">
+  <math display="inline"><mrow><mi mathvariant="normal">Φ</mi><mo>=</mo><mfrac><mi>ω</mi><msup><mi>c</mi><mn>2</mn></msup></mfrac><mspace width=".15em"/><mi>𝛀</mi><mo>·</mo><mo stretchy="false">(</mo><msup><mi>𝐫</mi><mo>′</mo></msup><mo>×</mo><mi>𝐫</mi><mo stretchy="false">)</mo></mrow></math>
+  <math display="inline"><mrow><mi>g</mi><mo stretchy="false">(</mo><mi>R</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><msup><mi>e</mi><mrow><mi>i</mi><mi>k</mi><mi>R</mi></mrow></msup><mrow><mn>4</mn><mi>π</mi><mi>R</mi></mrow></mfrac></mrow></math>
+  <math display="inline"><mrow><mi>R</mi><mo>=</mo><mo stretchy="false">|</mo><mi>𝐫</mi><mo>−</mo><msup><mi>𝐫</mi><mo>′</mo></msup><mo stretchy="false">|</mo></mrow></math>
+  </div>
+  <div class="parts">
+    <div class="p1"><h3>The Sagnac phase</h3><p>Φ is set by the triangle between the axis, the source and the observer, counting only its area as seen along the axis. Follow the wave around a closed loop and the phases add up to the Sagnac effect, which optical gyroscopes measure.</p></div>
+    <div class="p2"><h3>The field at rest</h3><p>This is the ordinary dipole field. Rotation leaves it as it is, and it depends only on the separation <i>R</i>.</p></div>
+    <div class="p3"><h3>The polarization term</h3><p>This part mixes the two polarizations. Along the axis it is the known turning of polarization in a rotating medium. It stays even where the triangle has no area.</p></div>
+  </div>
+  <p class="fine">Time dependence e<sup>−iωt</sup>, refractive index <i>n</i>, <i>k</i> = <i>n</i>ω/<i>c</i>, axis through the origin.</p>
+</div></section>
+
+<section id="demos"><div class="in">
+  <h2>Try the physics yourself</h2>
+  <div class="demos">
+    <a class="big" href="demos/simulator/index.html"><img src="figures/demo-simulator.jpg" width="1200" height="1200" alt="Interference pattern of two sources in the simulator"><span><b>Point-source simulator</b>Place sources in 3D, point the rotation axis anywhere, and watch steady waves or pulses.</span></a>
+    <a href="demos/loops/index.html"><img src="figures/demo-loops.jpg" width="900" height="600" alt="A tilted loop and its shadow along the rotation axis"><span><b>Sagnac loops in 3D</b>Tilt, bend and move a loop. Only the area that faces the axis counts.</span></a>
+    <a href="demos/mirror/index.html"><img src="figures/demo-mirror.jpg" width="900" height="600" alt="Wave field of a source inside a round mirror"><span><b>Inside a round mirror</b>Compare the same source in open space and inside a mirror.</span></a>
+    <a href="demos/currents/index.html"><img src="figures/demo-currents.jpg" width="900" height="600" alt="Scatterers inside a mirror, sized and colored by their current"><span><b>Currents in an array</b>Turn an array either way and see which scatterers respond.</span></a>
+  </div>
+</div></section>
+
+<section id="results" class="tint"><div class="in">
+  <h2>What we found</h2>
+  <article><div>
+    <h3>One closed formula covers three dimensions</h3>
+    <p>The earlier two-dimensional theory gave a phase and nothing else. In three dimensions, with any source direction, one more term appears. We compared the formula with the exact field of a rotating dipole in vacuum. The error falls with the square of the rotation rate, as a first-order formula should.</p>
+    <p class="fine">Draft paper: Three-dimensional dyadic Green’s function for the electrodynamics of a slowly rotating medium</p></div>
+    <figure><img src="figures/green-3d.png" alt="Two maps of the relative field change, one for the Sagnac phase and one for the polarization term" loading="lazy"><figcaption>Change of a dipole’s field at Ω/ω = 10⁻⁴, from each of the two effects. Cross: rotation axis. Circle: the dipole.</figcaption></figure>
+  </article>
+  <article><div>
+    <h3>A small cylinder responds almost as it does at rest</h3>
+    <p>With the electric field along the axis, the first-order change is zero for any cylinder radius. With the field across the axis, there is a small one, which corrects a statement in our 2019 paper. In the lattices we tested, it changes the effect of rotation by one part in a thousand or less.</p>
+    <p class="fine">Draft paper: Polarizability of a small dielectric cylinder in a rotating frame to first and second order in the rotation rate</p></div>
+    <figure><img src="figures/polarizability.png" alt="Two charts of the change in polarizability, against cylinder radius and against speed" loading="lazy"><figcaption>Field across the axis (TE), relative permittivity 11.4. Left: first-order term against radius. Right: second-order change against speed. Dots and squares are simulations.</figcaption></figure>
+  </article>
+  <article><div>
+    <h3>A round mirror turns a faint phase into a strong one</h3>
+    <p>Inside a round mirror each angular wave stays independent, so the mirror enters through one reflection coefficient per wave. In a closed cavity with no loss, the strength of the field has no first-order change, and only its phase responds. Absorption or leakage lifts that restriction.</p>
+    <p class="fine">Draft paper: Green’s function of a slowly rotating medium inside a circular mirror</p></div>
+    <figure><img src="figures/mirror.png" alt="Four maps: the wave and its phase change, in free space and inside a perfect mirror" loading="lazy"><figcaption>Top: the wave. Bottom: its change of phase at Ω/ω = 5×10⁻⁴. Left without a mirror, right with a perfect one.</figcaption></figure>
+  </article>
+  <article><div>
+    <h3>Symmetry decides how much a mirror helps an array</h3>
+    <p>Arrays that look the same after a third of a turn or less keep pairs of matched resonances, and their peak response grows as <i>Q</i><sup>3/2</sup>, where <i>Q</i> is the quality factor of the cavity. At high <i>Q</i>, random arrays gain only as <i>Q</i><sup>1/2</sup>.</p>
+    <p>There is a limit. The empty cavity with an off-center source responds more strongly than every array we studied at the same <i>Q</i>. The mirror helps the array, but the array does not help the cavity.</p>
+    <p class="fine">Draft paper: Enhancing the rotation response of scatterer arrays and Sagnac loops with a circular mirror</p></div>
+    <figure><img src="figures/arrays.png" alt="Two charts of peak rotation response against quality factor for random, sixfold, loop and empty cavities" loading="lazy"><figcaption>Peak response to rotation against <i>Q</i>. Top: at fixed source power. Bottom: relative to the field itself.</figcaption></figure>
+  </article>
+</div></section>
+
+<section id="papers" class="deep"><div class="in">
+  <h2>Published work behind this project</h2>
+  <ul>
+    <li><b>Rest-frame electrodynamics and polarizability theory for rotating two-dimensional structures and particle arrays</b>I. Kazma, T. Geva and B. Z. Steinberg, Phys. Rev. B 110, 035129 (2024). <a href="https://doi.org/10.1103/PhysRevB.110.035129">Read at the publisher</a></li>
+    <li><b>Breach of symmetries in rotating arrays and metamaterials observed in their rest frame</b>I. Kazma and B. Z. Steinberg, URSI EMTS (2019). <a href="https://arxiv.org/abs/1908.05172">Read on arXiv</a></li>
+    <li><b>Two-dimensional Green’s function theory for the electrodynamics of a rotating medium</b>B. Z. Steinberg, A. Shamir and A. Boag, Phys. Rev. E 74, 016608 (2006). <a href="https://doi.org/10.1103/PhysRevE.74.016608">Read at the publisher</a></li>
+  </ul>
+  <p class="fine">Research by Ido Kazma. The four results above come from drafts that have not been peer reviewed.</p>
+</div></section>
+</main>
+<script src="field.js"></script>
+</body></html>

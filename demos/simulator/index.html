@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rotating-frame wave simulator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#f1f9fc,#0c2e3c);--ink:light-dark(#06222e,#e4f3f8);--soft:light-dark(#3d5a67,#a3c0cc);--line:light-dark(#a9cad6,#2b5263);--pink:light-dark(#c9145c,#ff6fa5);--blue:light-dark(#0b5fa5,#6bbcff);--stage:light-dark(#f4f6f7,#17262d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4vw,38px)}h2{font-size:20px;margin-bottom:10px}
+header,main,footer{max-width:1240px;margin:auto;padding:18px 16px 0}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+footer{padding-bottom:40px;color:var(--soft);max-width:1240px}footer p{max-width:75ch}
+#view{position:sticky;top:12px}
+#stage{position:relative;aspect-ratio:1;max-height:72vh;width:100%;background:var(--stage);border-radius:6px;overflow:hidden;touch-action:none;cursor:crosshair}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+section{background:var(--panel);border-radius:6px;padding:16px;margin-bottom:14px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;min-height:44px;padding:6px 10px}
+input,select,textarea{width:100%}button{min-width:44px}textarea{min-height:130px;font:14px/1.4 ui-monospace,monospace}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--pink)}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+label{display:block;font-size:14px;color:var(--soft)}label>*{color:var(--ink)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.src{border-top:1px solid var(--line);padding:12px 0}.src:first-child{border:0;padding-top:0}
+summary{min-height:44px;display:list-item;padding:9px 0;font-weight:600;cursor:pointer}.src{padding:4px 0!important}
+#bar{height:12px;border-radius:3px;flex:1}
+#scale{font-size:14px;color:var(--soft);display:flex;gap:10px;align-items:center;margin-top:8px}
+.big{font:500 26px/1.15 "Space Grotesk",sans-serif}.note{font-size:14px;color:var(--soft);margin:6px 0 0}
+#limit{font-size:15px;margin:6px 0 0;font-weight:600}
+svg{display:block;width:100%;height:130px}svg text{font:13px Inter,sans-serif;fill:var(--soft)}
+.key{display:flex;gap:16px;font-size:14px}.key i{display:inline-block;width:22px;border-top:3px solid var(--pink);vertical-align:middle;margin-right:6px}.key i.r{border-top:2px dashed var(--blue)}
+[hidden]{display:none!important}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#view{position:static}#stage{max-height:none}}
+</style></head><body><a href="../../index.html" style="display:block;background:#0a474d;color:#fff;padding:10px max(4vw,16px);font:600 16px/24px system-ui,sans-serif;text-decoration:none">Back to Waves in a rotating frame</a>
+<header><h1>Waves from sources in a rotating frame</h1></header>
+<main>
+<div id="view">
+ <div class="row" id="planes" role="group" aria-label="View"></div>
+ <div id="stage"><canvas id="gl"></canvas><canvas id="ov" role="img" aria-label="Wave field on the chosen slice, with the sources and probe marked"></canvas></div>
+ <div class="row" id="show" role="group" aria-label="Rotation shown"></div>
+ <label for="ratioS" id="ratioL"></label><input id="ratioS" type="range" min="-1" max="1" step="0.005">
+ <div class="row" id="rates" role="group" aria-label="Rotation strength" style="margin:4px 0"></div>
+ <p id="limit"></p>
+ <div id="scale"><span id="lo"></span><span id="bar"></span><span id="hi"></span></div>
+ <p class="note" id="msg"></p>
+ <div class="row"><button id="play">Pause</button><button id="restart">Restart</button><label style="flex:1">Speed <input id="speed" type="range" min="0.05" max="3" step="0.05"></label></div>
+ <p class="note" id="hint"></p>
+</div>
+<div>
+ <section><h2>Start from an example</h2><div class="row" id="presets" style="margin:0"></div><p class="note" id="about"></p></section>
+ <section><h2>Rotation</h2>
+  <div class="g3"><label>Ω/ω, turns per wave cycle <input id="ratio" inputmode="text"></label><label>Ω in rad/s <input id="omega" inputmode="text"></label><label>Wavelength λ₀, m <input id="lam" inputmode="text"></label></div>
+  <p class="note" style="margin-top:12px">Axis direction</p>
+  <div class="row" id="axes" role="group" aria-label="Axis direction" style="margin:4px 0 8px"></div>
+  <div class="g3"><label>Along x <input id="ux" type="number" step="0.1"></label><label>Along y <input id="uy" type="number" step="0.1"></label><label>Along z <input id="uz" type="number" step="0.1"></label></div>
+  <p class="note" style="margin-top:12px">A point the axis passes through (wavelengths)</p>
+  <div class="g3" style="margin-top:4px"><label>x₀ <input id="cx" type="number" step="0.25"></label><label>y₀ <input id="cy" type="number" step="0.25"></label><label>z₀ <input id="cz" type="number" step="0.25"></label></div>
+  <p class="note" id="limit2"></p>
+ </section>
+ <section><h2>What to show</h2>
+  <div class="g2"><label>Waves <select id="kind"><option value="vector">Vector (dipoles)</option><option value="scalar">Scalar</option></select></label>
+  <label id="compL">Field <select id="comp"><option value="0">Ex</option><option value="1">Ey</option><option value="2">Ez</option><option value="3">|E|, all components</option></select></label>
+  <label>Draw <select id="inst"><option value="1">Wave at this instant</option><option value="0">Amplitude only</option></select></label>
+  <label>Source signal <select id="wave"><option value="steady">Steady</option><option value="switch-on">Switched on</option><option value="pulse">Pulse</option></select></label>
+  <label id="widthL">Pulse length or rise time (periods) <input id="width" type="number" min="0.5" max="10" step="0.1"></label>
+  <label>Refractive index n <input id="n" type="number" min="0.1" max="10" step="0.05"></label>
+  <label>View half-width (wavelengths) <input id="half" type="range" min="1.5" max="20" step="0.5"></label>
+  <label>Colour strength <input id="gain" type="range" min="-1" max="1.5" step="0.05"></label></div>
+  <div class="g3" style="margin-top:10px" id="offs"><label>Slice at x <input id="ox" type="number" step="0.25"></label><label>Slice at y <input id="oy" type="number" step="0.25"></label><label>Slice at z <input id="oz" type="number" step="0.25"></label></div>
+ </section>
+ <section><h2>At the probe</h2>
+  <div class="g3"><label>x <input id="px" type="number" step="0.1"></label><label>y <input id="py" type="number" step="0.1"></label><label>z <input id="pz" type="number" step="0.1"></label></div>
+  <div class="g2" style="margin:12px 0"><div><div class="big" id="dph"></div><div class="note">steady-state phase shift from rotation</div></div><div><div class="big" id="dam"></div><div class="note">steady-state amplitude, at rest → rotating</div></div></div>
+  <div class="key"><span><i></i>Rotating</span><span><i class="r"></i>At rest</span></div><svg id="trace" role="img" aria-label="Signal at the probe over time, rotating and at rest"></svg></section>
+ <section><h2>Sources</h2><div id="list"></div><button id="add">Add a source</button>
+  <p class="note">Positions are in vacuum wavelengths. A dipole direction can be complex, for example “1, i, 0”.</p></section>
+ <section><details><summary>Copy this setup, or paste one</summary><p class="note">The same text works as setup.json for the Python script.</p><textarea id="json" aria-label="Setup as JSON" spellcheck="false"></textarea><div class="row"><button id="copy">Copy</button><button id="apply">Use pasted setup</button><span id="jmsg" class="note"></span></div></details></section>
+</div>
+</main>
+<footer><h2>What is computed</h2>
+<p>Scalar: G = e<sup>iΦ</sup> e<sup>ikR</sup>/(4πR). Vector: G = e<sup>iΦ</sup> [ (I + ∇∇/k²) g + (i − kR)/(n²ω) g Ω× ], with g = e<sup>ikR</sup>/(4πR), R = |r − r′|, k = nω/c and Φ = (ω/c²) Ω·[(r′ − r₀) × (r − r₀)]. The rotation axis passes through r₀ along Ω, in any direction, and stays fixed. The fields of all sources are added.</p>
+<p>Moving the axis changes only Φ. The Ω× term mixes polarizations and does not depend on where the axis is. For waves travelling along the axis it simply turns the polarization. In other directions it also adds a field component along the line from the source.</p>
+<p>Sources and observer both rotate, so the sources stay still in this picture. The formula is first order in Ω. Vector fields are plotted as F = ΣG·p, and E = ω²μF for dipole moments p. Pulses use the same formula in time, where Φ becomes a delay Φ/ω. The medium has the same n at every frequency, fills all space and has no boundaries.</p></footer>
+<script>
+{
+const $=i=>document.getElementById(i),W=2*Math.PI,MAX=16,KEY='rotgreen1';
+const Z='0, 0, 1',DIR=[['Along x','1, 0, 0'],['Along y','0, 1, 0'],['Along z',Z],['Circular x+iy','1, i, 0'],['Circular x−iy','1, -i, 0']];
+const s=(x,y,z,p=Z,amp=1,phase=0)=>({pos:[x,y,z],p,amp,phase});
+const ring=(N,R,m)=>Array.from({length:N},(_,j)=>s(+(R*Math.cos(W*j/N)).toFixed(3),+(R*Math.sin(W*j/N)).toFixed(3),0,Z,1,Math.round(360*m*j/N)%360));
+const PRE=[
+ ['Two sources','The Sagnac phase bends the fringes between two z dipoles. Slide the rate up, or choose Strong, and the rings wind into spirals.',{sources:[s(3,0,0),s(-3,0,0)],kind:'vector',comp:2,view:'xy',ratio:.0015,half:6,wave:'steady',show:'rot',probe:[2,4,0]}],
+ ['Coupling on the axis','An x dipole on the rotation axis. Ey in this slice is exactly zero at rest, so everything you see comes from the polarization term. A faster rotation keeps the same rings but makes them stronger, so watch the numbers on the colour scale.',{sources:[s(0,0,0,'1, 0, 0')],kind:'vector',comp:1,view:'xz',ratio:.0015,half:6,wave:'steady',show:'rot',probe:[0,0,5]}],
+ ['Pulse from three points','Three pulses leave together. Rotation makes each one arrive earlier on one side of its source and later on the other.',{sources:[s(3,0,0),s(-1.5,2.6,0),s(-1.5,-2.6,0)],kind:'scalar',comp:2,view:'3D',ratio:.0015,half:6,wave:'pulse',show:'rot',probe:[0,5,0]}],
+ ['Tilted axis','The same two z dipoles, with the axis tilted towards x and moved off centre. Drag the ringed dot to move the axis and watch the fringes shift.',{sources:[s(3,0,0),s(-3,0,0)],axis:[1,0,1],pt:[0,2,0],kind:'vector',comp:2,view:'xy',ratio:.0015,half:6,wave:'steady',show:'rot',probe:[2,4,0]}],
+ ['Phased ring','Eight sources, each 45° behind the last, make a spiral wave. Choose Strong, then Reverse: the two directions of rotation give different patterns.',{sources:ring(8,2,1),kind:'vector',comp:2,view:'xy',ratio:.0015,half:6,wave:'steady',show:'rot',probe:[4,4,0]}]];
+const BASE={axis:[0,0,1],pt:[0,0,0],n:1,width:1.5,inst:1,gain:0,off:[0,0,0],lam:.3,speed:.6,az:.7,el:.5,about:0};
+let S={...BASE,...structuredClone(PRE[0][2])},t=0,playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,ref=1,dirty=true;
+
+/* ---------- physics in double precision: same as field() in simulate.py ---------- */
+const parseC=q=>{q=String(q).replace(/\s/g,'').replace(/−/g,'-').replace(/j/g,'i');if(!q)return null;
+ if(!q.includes('i')){const v=Number(q);return isFinite(v)?[v,0]:null}
+ const m=q.match(/^([+-]?[\d.]+(?:e[+-]?\d+)?(?=[+-]))?([+-]?)([\d.]*(?:e[+-]?\d+)?)i$/i);if(!m)return null;
+ const im=m[3]===''?1:Number(m[3]),re=m[1]?Number(m[1]):0;return isFinite(im+re)?[re,m[2]==='-'?-im:im]:null};
+const parseP=q=>{const v=String(q).split(',').map(parseC);return v.length===3&&v.every(Boolean)?v:null};
+const env=(w,u,b)=>{if(w==='steady')return[1,0,0];const v=u-4*b;
+ if(w==='pulse'){const A=Math.exp(-v*v/(2*b*b));return[A,-v/(b*b)*A/W,(v*v/b**4-1/(b*b))*A/(W*W)]}
+ const h=Math.tanh(v/b),q=1-h*h;return[(1+h)/2,q/(2*b)/W,-q*h/(b*b)/(W*W)]};
+const src=()=>S.sources.map(o=>{const a=o.amp*Math.cos(o.phase*Math.PI/180),b=o.amp*Math.sin(o.phase*Math.PI/180),p=parseP(o.p)||[[0,0],[0,0],[0,0]];
+ return{pos:o.pos,q:[a,b],p:p.map(([x,y])=>[x*a-y*b,x*b+y*a])}});
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((x,i)=>x-b[i]);
+const unit=()=>{const L=Math.hypot(...S.axis);return S.axis.map(x=>x/L)};
+let SRC=src();
+function field(r,t,ratio,wave){ // [re,im] per component; scalar uses the first
+ const o=[[0,0],[0,0],[0,0]],n=S.n,ax=unit();
+ for(const g of SRC){const d=r.map((x,i)=>x-g.pos[i]),R=Math.max(Math.hypot(...d),.03),h=d.map(x=>x/R);
+  const u=t-(n*R+W*ratio*dot(cross(ax,sub(g.pos,S.pt)),d)),[A,B,C]=env(wave,u,S.width),x=W*n*R;
+  const S0=[A,0],S1=[B,-A],S2=[C-A,-2*B],c=Math.cos(W*u)/(4*Math.PI*R),e=-Math.sin(W*u)/(4*Math.PI*R);
+  const add=(i,v)=>{o[i][0]+=c*v[0]-e*v[1];o[i][1]+=c*v[1]+e*v[0]},mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+  if(S.kind==='scalar'){add(0,mul(S0,g.q));continue}
+  const a=[0,1].map(k=>-S2[k]-S1[k]/x-S0[k]/x**2),b=[0,1].map(k=>S2[k]+3*S1[k]/x+3*S0[k]/x**2),f=[0,1].map(k=>ratio/(n*n)*(S2[k]*x-S1[k]));
+  const hp=[0,1].map(k=>h[0]*g.p[0][k]+h[1]*g.p[1][k]+h[2]*g.p[2][k]),zr=cross(ax,g.p.map(z=>z[0])),zi=cross(ax,g.p.map(z=>z[1])),zp=zr.map((v,i)=>[v,zi[i]]);
+  for(let i=0;i<3;i++){const v=mul(a,g.p[i]),y=mul(b,hp),z=mul(f,zp[i]);add(i,[v[0]+y[0]*h[i]+z[0],v[1]+y[1]*h[i]+z[1]])}}
+ return o}
+const ci=()=>S.kind==='scalar'?0:+S.comp;
+const amp=o=>ci()===3?Math.hypot(...o.flat()):Math.hypot(...o[ci()]);
+const now=o=>ci()===3?Math.hypot(o[0][0],o[1][0],o[2][0]):o[ci()][0];
+const shown=(r,t,w)=>{const a=field(r,t,S.show==='rest'?0:S.ratio,w);if(S.show!=='diff')return a;const b=field(r,t,0,w);return a.map((v,i)=>[v[0]-b[i][0],v[1]-b[i][1]])};
+
+/* ---------- WebGL ---------- */
+const cv=$('gl'),ov=$('ov'),gl=cv.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true});
+const VS=`#version 300 es
+in vec3 a;uniform vec3 X,Y,F;uniform float s;out vec3 r;void main(){r=a;gl_Position=vec4(dot(a,X)/s,dot(a,Y)/s,-dot(a,F)/(s*4.),1.);}`;
+const FS=`#version 300 es
+precision highp float;precision highp int;in vec3 r;out vec4 col;
+uniform int N,wave,scalar,comp,show,inst,mag;uniform float n,ratio,t,b,ref;uniform vec3 P[${MAX}],V[${MAX}],ax,pt;uniform float px;uniform vec3 ink;uniform vec4 A[${MAX}],B[${MAX}];uniform vec3 c[5];
+const float W=6.283185307179586;
+vec2 m(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
+float sn(float x){return abs(x)<.2?x*(1.-x*x/6.*(1.-x*x/20.)):sin(x);} // GPU sin() is too coarse near 0
+vec3 env(float u){if(wave==0)return vec3(1,0,0);float v=u-4.*b;
+ if(wave==1){float q=exp(-v*v/(2.*b*b));return vec3(q,-v/(b*b)*q/W,(v*v/(b*b*b*b)-1./(b*b))*q/(W*W));}
+ float h=tanh(clamp(v/b,-12.,12.)),q=1.-h*h;return vec3((1.+h)*.5,q/(2.*b)/W,-q*h/(b*b)/(W*W));}
+void main(){float worst=0.;vec3 re=vec3(0),im=vec3(0);
+ for(int i=0;i<N;i++){vec3 d=r-P[i];float R=max(length(d),.03);vec3 h=d/R;float x=W*n*R,del=W*ratio*dot(V[i],d);
+  float Lr=max(length(V[i]),length(cross(ax,r-pt)))*W*abs(ratio); // limits, with distances from the axis
+  worst=max(worst,max(max(Lr,W*R/(2.*n)*Lr*Lr),scalar==1?0.:W*abs(ratio)*R/n));
+  for(int pass=0;pass<2;pass++){ // 0 rotating, 1 at rest
+   if(show==0&&pass==1||show==1&&pass==0)continue;
+   bool fine=show==2&&wave==0;if(fine&&pass==1)continue;
+   float ra=pass==0?ratio:0.,u0=t-n*R,u=u0-(pass==0?del:0.),sg=show==2&&pass==1?-1.:1.;
+   vec3 e=env(u);vec2 S0=vec2(e.x,0),S1=vec2(e.y,-e.x),S2=vec2(e.z-e.x,-2.*e.y);
+   float ph=W*fract(fine?u0:u);vec2 w=sg*vec2(cos(ph),-sin(ph))/(2.*W*R);
+   vec2 k=vec2(1,0),rot=vec2(1,0); // steady difference: exp(i Phi)-1 without cancellation
+   if(fine){float f=W*del;k=vec2(-2.*sn(f*.5)*sn(f*.5),sn(f));rot=vec2(cos(f),sin(f));}
+   if(scalar==1){vec2 v=m(w,m(k,m(S0,vec2(A[i].w,B[i].w))));re.x+=v.x;im.x+=v.y;continue;}
+   vec2 a=m(k,-S2-S1/x-S0/(x*x)),bb=m(k,S2+3.*S1/x+3.*S0/(x*x)),f=m(rot,ra/(n*n)*(S2*x-S1));
+   vec3 pr=A[i].xyz,pi=B[i].xyz;vec2 hp=m(bb,vec2(dot(h,pr),dot(h,pi)));
+   vec3 zr=cross(ax,pr),zi=cross(ax,pi);
+   vec3 vr=a.x*pr-a.y*pi+hp.x*h+f.x*zr-f.y*zi,vi=a.x*pi+a.y*pr+hp.y*h+f.x*zi+f.y*zr;
+   re+=w.x*vr-w.y*vi;im+=w.x*vi+w.y*vr;}}
+ float v;if(comp==3)v=inst==1?length(re):sqrt(dot(re,re)+dot(im,im));else v=inst==1?re[comp]:length(vec2(re[comp],im[comp]));
+ v=clamp(v/ref,-1.,1.);if(mag==1)v=-v;
+ float q=abs(v)*2.;vec3 lo=v<0.?c[1]:c[3],hi=v<0.?c[0]:c[4];
+ col=vec4(q<1.?mix(c[2],lo,q):mix(lo,hi,q-1.),1);
+ float e=abs(worst-1.)/max(fwidth(worst),1e-9);if(show!=1&&e<2.4*px)col.rgb=e<1.2*px?ink:c[2];}` // edge of the formula's range;
+let U={},prog;
+if(gl){const sh=(k,x)=>{const o=gl.createShader(k);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());const a=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);gl.enable(gl.DEPTH_TEST);
+ U=new Proxy({},{get:(o,k)=>o[k]===undefined?o[k]=gl.getUniformLocation(prog,k):o[k]})}
+else $('msg').textContent='This browser has no WebGL 2, so the field cannot be drawn here. The Python script draws the same field.';
+
+const cam=()=>{if(S.view==='xy')return{X:[1,0,0],Y:[0,1,0],F:[0,0,1],s:S.half};if(S.view==='xz')return{X:[1,0,0],Y:[0,0,1],F:[0,-1,0],s:S.half};if(S.view==='yz')return{X:[0,1,0],Y:[0,0,1],F:[1,0,0],s:S.half};
+ const a=S.az,e=S.el,ca=Math.cos(a),sa=Math.sin(a),ce=Math.cos(e),se=Math.sin(e);return{X:[-sa,ca,0],Y:[-se*ca,-se*sa,ce],F:[ce*ca,ce*sa,se],s:S.half*1.62}};
+const AX={xy:[0,1,2],xz:[0,2,1],yz:[1,2,0]};
+const planes=()=>S.view==='3D'?['xy','xz','yz']:[S.view];
+const at=(pl,a,b)=>{const r=[0,0,0],[i,j,k]=AX[pl];r[i]=a;r[j]=b;r[k]=S.off[k];return r};
+const dark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||(getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
+const PAL={l:['#063f78','#2a86c9','#f4f6f7','#ea4a86','#8c0f43'],d:['#a8dcff','#2f86c4','#17262d','#cf2e6d','#ffb3cf']};
+const isMag=()=>!+S.inst||ci()===3,hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
+
+function calibrate(){ // colour scale: 85th percentile of the steady amplitude in view
+ SRC=src();const v=[],full=[],M=26;
+ for(const p of planes())for(let i=0;i<M;i++)for(let j=0;j<M;j++){const r=at(p,((i+.5)/M*2-1)*S.half,((j+.5)/M*2-1)*S.half);v.push(amp(shown(r,0,'steady')));full.push(Math.hypot(...field(r,0,S.ratio,'steady').flat()))}
+ const q=a=>a.sort((x,y)=>x-y)[Math.floor(a.length*.85)];const a=q(v),f=q(full)||1;const zero=a<1e-13*f;
+ ref=(zero?f:a)*10**-S.gain;
+ let m='';
+ if(!S.sources.length)m='Add a source to see a wave.';
+ else if(zero)m=S.show==='diff'?'Rotation does not change this field here.':'This field is zero everywhere in this slice.';
+ else if(S.show==='diff'&&S.wave!=='steady'&&Math.abs(S.ratio)<1e-6)m='At this Ω the change is too small to draw for pulses. Choose the steady signal to see it.';
+ else if(S.show==='diff')m=`Colours are rescaled: the change is ${(a/f).toPrecision(2)} of the full field.`;
+ if(gl)$('msg').textContent=m;
+ $('hi').textContent=ref.toPrecision(2);$('lo').textContent=isMag()?'0':'−'+ref.toPrecision(2);
+ const c=PAL[dark()?'d':'l'];$('bar').style.background=`linear-gradient(90deg,${(isMag()?[c[2],c[1],c[0]]:c).join()})`;
+}
+let res=1;
+function draw(){
+ const w=ov.clientWidth,h=ov.clientHeight,dp=Math.min(devicePixelRatio||1,2);if(!w)return;
+ const C=cam(),asp=w/h,sx=Math.min(1,1/asp),sy=Math.min(1,asp);
+ if(gl){const k=dp*res;if(cv.width!==Math.round(w*k)||cv.height!==Math.round(h*k)){cv.width=Math.round(w*k);cv.height=Math.round(h*k)}
+  const c=PAL[dark()?'d':'l'].map(hex);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...c[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const V=[];for(const p of planes()){const H=S.half,q=[[-H,-H],[H,-H],[H,H],[-H,-H],[H,H],[-H,H]];for(const[a,b]of q)V.push(...at(p,a,b))}
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.DYNAMIC_DRAW);
+  gl.uniform3f(U.X,...C.X.map(v=>v*sx));gl.uniform3f(U.Y,...C.Y.map(v=>v*sy));gl.uniform3f(U.F,...C.F);gl.uniform1f(U.s,C.s);
+  const pos=new Float32Array(MAX*3),V3=new Float32Array(MAX*3),ax=unit(),A=new Float32Array(MAX*4),B=new Float32Array(MAX*4);
+  SRC.forEach((g,i)=>{pos.set(g.pos,i*3);V3.set(cross(ax,sub(g.pos,S.pt)),i*3);A.set([...g.p.map(z=>z[0]),g.q[0]],i*4);B.set([...g.p.map(z=>z[1]),g.q[1]],i*4)});
+  gl.uniform3fv(U.P,pos);gl.uniform3fv(U.V,V3);gl.uniform3f(U.ax,...ax);gl.uniform3f(U.pt,...S.pt);gl.uniform4fv(U.A,A);gl.uniform4fv(U.B,B);gl.uniform3fv(U.c,new Float32Array(c.flat()));
+  const I={N:SRC.length,wave:{steady:0,pulse:1,'switch-on':2}[S.wave],scalar:+(S.kind==='scalar'),comp:ci(),show:{rot:0,rest:1,diff:2}[S.show],inst:+S.inst,mag:+isMag()};
+  for(const k in I)gl.uniform1i(U[k],I[k]);const G={n:S.n,ratio:S.ratio,t:S.wave==='steady'?t%1:t,b:S.width,ref,px:dp*res};gl.uniform3f(U.ink,...hex(dark()?'#e4f3f8':'#06222e'));for(const k in G)gl.uniform1f(U[k],G[k]);
+  gl.drawArrays(gl.TRIANGLES,0,V.length/3)}
+ // overlay
+ if(ov.width!==Math.round(w*dp)||ov.height!==Math.round(h*dp)){ov.width=Math.round(w*dp);ov.height=Math.round(h*dp)}
+ const g=ov.getContext('2d'),cs=getComputedStyle(document.body),ink=cs.color,bg=cs.backgroundColor;g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);
+ const m=Math.min(w,h)/2,T=r=>[w/2+dot(r,C.X)/C.s*m,h/2-dot(r,C.Y)/C.s*m];proj={T,C,m,w,h};
+ const line=(P,dash=[],lw=1.5)=>{g.setLineDash(dash);g.lineWidth=lw;g.strokeStyle=ink;g.beginPath();P.forEach((p,i)=>g[i?'lineTo':'moveTo'](...T(p)));g.stroke();g.setLineDash([])};
+ const text=(x,y,q)=>{g.font='600 14px Inter,sans-serif';g.lineWidth=4;g.strokeStyle=bg;g.lineJoin='round';g.strokeText(q,x,y);g.fillStyle=ink;g.fillText(q,x,y)};
+ const u=unit(),h1=Math.abs(u[2])>.99?[1,0,0]:[0,0,1],e2=(v=>v.map(x=>x/Math.hypot(...v)))(cross(u,h1)),e1=cross(e2,u),on=S.ratio!==0&&S.show!=='rest';
+ const along=(o,q)=>o.map((v,i)=>v+u[i]*q);
+ const arc=(R,o)=>{const P=[],s=Math.sign(S.ratio)||1;for(let i=0;i<=24;i++){const a=s*(i/24*4.6-.4);P.push(o.map((v,j)=>v+R*(Math.cos(a)*e1[j]+Math.sin(a)*e2[j])))}line(P,[],2);
+  const[e,f]=[T(P[24]),T(P[22])],q=Math.atan2(e[1]-f[1],e[0]-f[0]);g.fillStyle=ink;g.beginPath();g.moveTo(e[0]+7*Math.cos(q),e[1]+7*Math.sin(q));g.lineTo(e[0]+6*Math.cos(q+2.3),e[1]+6*Math.sin(q+2.3));g.lineTo(e[0]+6*Math.cos(q-2.3),e[1]+6*Math.sin(q-2.3));g.fill()};
+ const H=S.half,near=along(S.pt,-dot(S.pt,u)); // point of the axis closest to the centre
+ if(S.view==='3D'){line([along(near,-H*1.2),along(near,H*1.2)],[6,4]);if(on)arc(H*.13,along(near,H*1.1));const q=T(along(near,H*1.25));text(q[0]+8,q[1]+4,'Ω axis');
+  for(const[v,q]of[[[H*1.08,0,0],'x'],[[0,H*1.08,0],'y'],[[0,0,-H*1.12],'z = −'+H]]){const p=T(v);text(p[0]-4,p[1]+4,q)}}
+ else{const c=pierce(),far=4*H+Math.hypot(...near);if(Math.hypot(dot(u,C.X),dot(u,C.Y))>.05)line([along(near,-far),along(near,far)],[6,4],1.2);
+  if(c){if(on)arc(H*.09,c);const p=T(c);for(const[R,k]of[[7,bg],[5,ink],[2.5,bg]]){g.fillStyle=k;g.beginPath();g.arc(...p,R,0,7);g.fill()}}
+  text(w-22,h/2+18,S.view[0]);text(w/2+8,18,S.view[1])}
+ const bar=[1,2,5,10].find(b=>b/C.s*m>50)||10,bw=bar/C.s*m;g.strokeStyle=ink;g.lineWidth=3;g.beginPath();g.moveTo(14,h-14);g.lineTo(14+bw,h-14);g.stroke();text(14,h-22,bar+' λ₀');
+ S.sources.forEach((o,i)=>{const p=T(o.pos);g.beginPath();g.arc(...p,7,0,7);g.fillStyle=bg;g.fill();g.lineWidth=2;g.strokeStyle=ink;g.stroke();text(p[0]+10,p[1]-8,String(i+1))});
+ if(on&&worst()>=1){g.textAlign='right';text(w-12,h-30,'Illustration,');text(w-12,h-12,'not a prediction');g.textAlign='left'}
+ const p=T(S.probe);g.lineWidth=5;for(const c of[bg,ink]){g.strokeStyle=c;g.beginPath();g.moveTo(p[0]-9,p[1]);g.lineTo(p[0]+9,p[1]);g.moveTo(p[0],p[1]-9);g.lineTo(p[0],p[1]+9);g.stroke();g.lineWidth=2}
+ cursor()}
+let proj;
+const pierce=()=>{if(S.view==='3D')return null;const u=unit(),k=AX[S.view][2];if(Math.abs(u[k])<.05)return null;const q=(S.off[k]-S.pt[k])/u[k];return S.pt.map((v,i)=>v+u[i]*q)}; // where the axis crosses the slice
+
+/* ---------- limits, probe, trace ---------- */
+function lim(){const h=S.half,u=unit(),P=[S.probe],Q=S.sources.map(o=>o.pos),rad=p=>Math.hypot(...cross(u,sub(p,S.pt)));
+ for(const p of planes())for(const a of[-h,h])for(const b of[-h,h])P.push(at(p,a,b));
+ const L=Math.max(...P.map(rad),...Q.map(rad)),R=Math.max(0,...P.flatMap(p=>Q.map(q=>Math.hypot(...sub(p,q))))),w=W*Math.abs(S.ratio);
+ return{L,R,a:w*L,b:W*R/(2*S.n)*(w*L)**2,c:S.kind==='vector'?w*R/S.n:0}}
+const worst=()=>{const l=lim();return Math.max(l.a,l.b,l.c)};
+const span=()=>S.wave==='steady'?3:8*S.width+S.n*2*S.half+Math.min(60,W*Math.abs(S.ratio)*lim().L*Math.max(0,...S.sources.map(o=>Math.hypot(...sub(o.pos,S.pt)))));
+let tr;
+function readouts(){
+ const l=lim(),m=Math.max(l.a,l.b,l.c);
+ $('limit').textContent=!S.ratio?'No rotation':m<.3?'✓ Within the range of the formula':m<1?'△ Near the limit of the formula':'✕ Exaggerated: a picture of the effect, not a prediction';
+ $('limit2').textContent=S.ratio?`The farthest point is L = ${l.L.toFixed(1)} λ₀ from the rotation axis, and at most R = ${l.R.toFixed(1)} λ₀ from a source. There ΩL/c = ${l.a.toPrecision(2)}, (k₀R/2n)(ΩL/c)² = ${l.b.toPrecision(2)}${S.kind==='vector'?` and ΩR/(nc) = ${l.c.toPrecision(2)}`:''}. Each must be well below 1.${m>=1?' In the picture, a solid line marks where the first of these reaches 1; beyond it the formula is not accurate. If no line is in view, the whole picture is out of range.':''}${l.a>=1?` Points more than ${(1/(W*Math.abs(S.ratio))).toPrecision(2)} λ₀ from the axis would have to move faster than light.`:''}`:'';
+ const a=field(S.probe,0,0,'steady'),b=field(S.probe,0,S.ratio,'steady'),f=v=>v?v.toPrecision(3):'0';
+ $('dam').textContent=f(amp(a))+' → '+f(amp(b));
+ if(ci()===3)$('dph').textContent='Pick one field';else{const p=a[ci()],q=b[ci()];
+  if(Math.hypot(...p)<1e-14)$('dph').textContent=Math.hypot(...q)<1e-14?'No field':'Zero at rest';
+  else{const d=Math.atan2(q[1]*p[0]-q[0]*p[1],q[0]*p[0]+q[1]*p[1])*180/Math.PI*(Math.abs(q[1]*p[0]-q[0]*p[1])>1e-13*Math.hypot(...p)*Math.hypot(...q)||q[0]*p[0]+q[1]*p[1]<0?1:0);$('dph').textContent=(d>0?'+':'')+(Math.abs(d)<.01&&d?d.toExponential(1):d.toFixed(2))+'°'}}
+ const sv=$('trace'),w=sv.clientWidth||300,T=span(),N=S.wave==='steady'?180:Math.min(1500,Math.ceil(T*24)),A=[],B=[];let mx=1e-300;
+ for(let i=0;i<=N;i++){const u=i/N*T;A.push(now(field(S.probe,u,0,S.wave)));B.push(now(field(S.probe,u,S.ratio,S.wave)));mx=Math.max(mx,Math.abs(A[i]),Math.abs(B[i]))}
+ const y=v=>ci()===3?104-v/mx*94:57-v/mx*47,P=a=>a.map((v,i)=>(i/N*w).toFixed(1)+','+y(v).toFixed(1)).join(' ');tr={w,T};
+ sv.innerHTML=`<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><polyline points="${P(B)}" fill="none" stroke="var(--pink)" stroke-width="2.5"/><polyline points="${P(A)}" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-dasharray="5 4"/><line id="cur" y1="4" y2="110" stroke="var(--ink)"/><text x="0" y="126">0</text><text x="${w}" y="126" text-anchor="end">${+T.toFixed(1)} periods</text>`;
+ if(document.activeElement!==$('json'))$('json').value=JSON.stringify(out(),null,1);
+}
+function cursor(){const c=$('cur');if(c&&tr){const x=t%tr.T/tr.T*tr.w;c.setAttribute('x1',x);c.setAttribute('x2',x)}}
+const out=()=>({kind:S.kind,ratio:S.ratio,n:S.n,wave:S.wave,width:S.width,axis:S.axis,axis_point:S.pt,sources:S.sources.map(o=>({pos:o.pos,p:o.p.split(',').map(x=>x.trim()),amp:o.amp,phase:o.phase}))});
+
+/* ---------- controls ---------- */
+const press=(box,items,get,set)=>{$(box).innerHTML=items.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');$(box).onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);refresh()}};paint.push(()=>{for(const b of $(box).children)b.setAttribute('aria-pressed',b.dataset.v===String(get()))})};
+const paint=[],tidy=v=>+Number(v).toPrecision(6);
+press('planes',[['3D','3D'],['xy','xy slice'],['xz','xz slice'],['yz','yz slice']],()=>S.view,v=>{S.view=v});
+press('show',[['rot','Rotating'],['rest','At rest'],['diff','Change only']],()=>S.show,v=>{S.show=v});
+press('axes',[['1,0,0','x'],['0,1,0','y'],['0,0,1','z']],()=>S.axis.join(),v=>{S.axis=v.split(',').map(Number);S.about=-1});
+press('presets',PRE.map((p,i)=>[i,p[0]]),()=>S.about,v=>{S={...S,axis:[0,0,1],pt:[0,0,0],n:1,width:1.5,inst:1,gain:0,off:[0,0,0],...structuredClone(PRE[v][2]),about:+v};t=0;rows()});
+const num=(id,get,set,ok=()=>true)=>{const e=$(id);e.addEventListener('input',()=>{const v=Number(e.value);const good=e.value.trim()!==''&&isFinite(v)&&ok(v);e.setAttribute('aria-invalid',!good);if(good){set(v);refresh()}});paint.push(()=>{if(document.activeElement!==e||e.type==='range')e.value=get()})};
+const wl=()=>2*Math.PI*299792458/S.lam;
+const TOP=.05; // slider is cubic, so small rates keep fine control
+num('ratioS',()=>Math.cbrt(Math.max(-1,Math.min(1,S.ratio/TOP))),v=>{S.ratio=+(TOP*v**3).toPrecision(3)});
+const safe=()=>{const k=S.ratio;S.ratio=1e-3;const l=lim();S.ratio=k;return +(1e-3*Math.min(.25/l.a,Math.sqrt(.25/l.b),l.c?.25/l.c:1/0,50)).toPrecision(2)}; // every limit at or below 0.25
+const RATE={safe,strong:()=>.02,extreme:()=>TOP};
+press('rates',[['safe','Accurate'],['strong','Strong'],['extreme','Extreme'],['flip','Reverse']],()=>Object.keys(RATE).find(k=>Math.abs(Math.abs(S.ratio)-RATE[k]())<1e-9),v=>{S.ratio=v==='flip'?-S.ratio:RATE[v]()*(S.ratio<0?-1:1);S.show=S.show==='rest'?'rot':S.show});
+paint.push(()=>{$('ratioL').textContent=`Rotation rate: Ω/ω = ${tidy(S.ratio)}`+(Math.abs(S.ratio)>=1e-4?`, one turn every ${+(1/Math.abs(S.ratio)).toPrecision(3)} wave cycles`:'')});
+num('ratio',()=>tidy(S.ratio),v=>{S.ratio=v},v=>Math.abs(v)<1);
+num('omega',()=>tidy(S.ratio*wl()),v=>{S.ratio=v/wl()},v=>Math.abs(v/wl())<1);num('lam',()=>S.lam,v=>{S.lam=v},v=>v>0);
+num('width',()=>S.width,v=>{S.width=v},v=>v>=.3&&v<=20);num('n',()=>S.n,v=>{S.n=v},v=>v>=.1&&v<=10);
+num('half',()=>S.half,v=>{S.half=v});num('gain',()=>S.gain,v=>{S.gain=v});num('speed',()=>S.speed,v=>{S.speed=v});
+['ux','uy','uz'].forEach((k,i)=>num(k,()=>tidy(S.axis[i]),v=>{S.axis=S.axis.map((o,j)=>j===i?v:o);S.about=-1},v=>Math.hypot(...S.axis.map((o,j)=>j===i?v:o))>1e-9));
+['cx','cy','cz'].forEach((k,i)=>num(k,()=>tidy(S.pt[i]),v=>{S.pt=S.pt.map((o,j)=>j===i?v:o);S.about=-1}));
+['ox','oy','oz'].forEach((k,i)=>num(k,()=>S.off[i],v=>{S.off[i]=v}));['px','py','pz'].forEach((k,i)=>num(k,()=>tidy(S.probe[i]),v=>{S.probe[i]=v}));
+for(const k of['kind','comp','inst','wave']){$(k).addEventListener('change',()=>{S[k]=k==='comp'||k==='inst'?+$(k).value:$(k).value;if(k==='wave')t=0;refresh()});paint.push(()=>{$(k).value=S[k]})}
+paint.push(()=>{$('compL').hidden=S.kind==='scalar';$('widthL').hidden=S.wave==='steady';$('about').textContent=S.about>=0?PRE[S.about][1]:'Your own setup.';
+ [...$('offs').children].forEach((e,i)=>{e.hidden=!planes().some(p=>AX[p][2]===i)});
+ for(const e of document.querySelectorAll('.dir'))e.hidden=S.kind==='scalar';$('add').disabled=S.sources.length>=MAX;
+ $('hint').textContent=S.view==='3D'?'Drag to turn the view.':'Tap to place the probe (+). Drag a numbered source to move it'+(pierce()?', or the ringed dot to move the axis.':'.')});
+function rows(open){$('list').innerHTML=S.sources.map((o,i)=>`<details class="src" ${S.sources.length<3||i===open?'open':''}><summary>Source ${i+1}</summary><div class="g3">${['x','y','z'].map((c,j)=>`<label>${c} <input type="number" step="0.1" id="s${i}${c}" data-i="${i}" data-k="${j}"></label>`).join('')}<label>Strength <input type="number" step="0.1" id="s${i}a" data-i="${i}" data-k="amp"></label><label>Phase, ° <input type="number" step="15" id="s${i}f" data-i="${i}" data-k="phase"></label></div><div class="g2 dir" style="margin-top:8px"><label>Dipole direction <select id="s${i}d" data-i="${i}" data-k="d">${DIR.map(d=>`<option value="${d[1]}">${d[0]}</option>`).join('')}<option value="">Custom</option></select></label><label>px, py, pz <input id="s${i}p" data-i="${i}" data-k="p" autocapitalize="off" autocorrect="off"></label></div><button data-del="${i}" style="margin-top:8px">Remove source ${i+1}</button></details>`).join('')}
+paint.push(()=>S.sources.forEach((o,i)=>{const set=(k,v)=>{const e=$('s'+i+k);if(e&&document.activeElement!==e)e.value=v};o.pos.forEach((v,j)=>set('xyz'[j],v));set('a',o.amp);set('f',o.phase);set('p',o.p);const n=o.p.replace(/\s/g,'');$('s'+i+'d').value=(DIR.find(d=>d[1].replace(/\s/g,'')===n)||['',''])[1]}));
+$('list').addEventListener('input',e=>{const{i,k}=e.target.dataset,o=S.sources[i];if(!o)return;const v=e.target.value;let good=true;
+ if(k==='d'){if(v)o.p=v;else{$('s'+i+'p').focus();return}}else if(k==='p'){good=!!parseP(v);if(good)o.p=v}
+ else{good=v!==''&&isFinite(+v);if(good){if(k==='amp'||k==='phase')o[k]=+v;else o.pos[k]=+v}}
+ e.target.setAttribute('aria-invalid',!good);e.target.style.borderColor=good?'':'var(--pink)';if(good){S.about=-1;refresh()}});
+$('list').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){S.sources.splice(d,1);S.about=-1;rows();refresh()}});
+$('add').onclick=()=>{if(S.sources.length<MAX){S.sources.push(s(+(S.off[0]+1).toFixed(2),+(S.off[1]+1).toFixed(2),S.off[2]));S.about=-1;rows(S.sources.length-1);refresh()}};
+const pl=()=>{$('play').textContent=playing?'Pause':'Play'};$('play').onclick=()=>{playing=!playing;pl()};$('restart').onclick=()=>{t=0;dirty=true};
+$('copy').onclick=()=>navigator.clipboard.writeText($('json').value).then(()=>{$('jmsg').textContent='Copied.'},()=>{$('json').focus();$('json').select();$('jmsg').textContent='Copy the selected text.'});
+$('apply').onclick=()=>{try{const d=JSON.parse($('json').value);const g=(v,q)=>{if(!q)throw Error(v);return q};
+ const so=g('sources',Array.isArray(d.sources)&&d.sources.length<=MAX&&d.sources).map((o,i)=>{const p=(o.p||[0,0,1]).join(', ');g(`source ${i+1}: p`,parseP(p));g(`source ${i+1}: pos`,Array.isArray(o.pos)&&o.pos.length===3&&o.pos.every(v=>isFinite(+v)));const a=+(o.amp??1),f=+(o.phase??0);g(`source ${i+1}: amp or phase`,isFinite(a+f));return{pos:o.pos.map(Number),p,amp:a,phase:f}});
+ const q={ratio:+(d.ratio??0),n:+(d.n??1),width:+(d.width??1.5),kind:d.kind??'vector',wave:d.wave??'steady',axis:(d.axis??[0,0,1]).map(Number),pt:(d.axis_point??[0,0,0]).map(Number)};
+ g('axis',q.axis.length===3&&Math.hypot(...q.axis)>0&&isFinite(Math.hypot(...q.axis)));g('axis_point',q.pt.length===3&&q.pt.every(isFinite));
+ g('ratio',Math.abs(q.ratio)<1);g('n',q.n>=.1&&q.n<=10);g('width',q.width>=.3&&q.width<=20);g('kind',['scalar','vector'].includes(q.kind));g('wave',['steady','pulse','switch-on'].includes(q.wave));
+ S={...S,...q,sources:so,about:-1};t=0;rows();$('jmsg').textContent='Loaded.';refresh()}catch(e){$('jmsg').textContent='Not loaded. Check: '+e.message}};
+
+/* ---------- pointer ---------- */
+let drag=null;const st=$('stage');
+const local=e=>{const b=st.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+const world=([x,y])=>{const a=(x-proj.w/2)/proj.m*proj.C.s,b=(proj.h/2-y)/proj.m*proj.C.s,r=at(S.view,a,b);return r.map(v=>Math.round(v*20)/20)};
+st.onpointerdown=e=>{if(!proj)return;try{st.setPointerCapture(e.pointerId)}catch{}const p=local(e);
+ if(S.view==='3D'){drag={o:p,az:S.az,el:S.el};return}
+ let b=-1,d=24;S.sources.forEach((o,i)=>{const q=proj.T(o.pos),h=Math.hypot(q[0]-p[0],q[1]-p[1]);if(h<d){d=h;b=i}});const c=pierce();if(c){const q=proj.T(c),h=Math.hypot(q[0]-p[0],q[1]-p[1]);if(h<d-8||(b<0&&h<24))b=-2}drag={i:b,m:false,o:p};if(b===-1){S.probe=world(p);refresh()}};
+st.onpointermove=e=>{if(!drag)return;const p=local(e);
+ if(S.view==='3D'){if(drag.az===undefined)return;S.az=drag.az-(p[0]-drag.o[0])*.008;S.el=Math.max(-1.5,Math.min(1.5,drag.el+(p[1]-drag.o[1])*.008));dirty=true;return}
+ if(drag.i!==-1){if(!drag.m&&Math.hypot(p[0]-drag.o[0],p[1]-drag.o[1])<4)return;drag.m=true;const r=world(p),[i,j]=AX[S.view];if(drag.i===-2){S.pt=r;S.about=-1;refresh();return}const o=S.sources[drag.i];o.pos[i]=r[i];o.pos[j]=r[j];S.about=-1}else S.probe=world(p);refresh()};
+st.onpointerup=st.onpointercancel=()=>{if(drag){drag=null;save()}};
+
+/* ---------- loop, memory ---------- */
+let queued=false;
+function refresh(){SRC=src();dirty=true;if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;paint.forEach(f=>f());calibrate();readouts();dirty=true;save()})}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let last=0,slow=0;
+function tick(ms){const dt=Math.min(.1,(ms-last)/1000);
+ if(playing&&!document.hidden){t+=dt*S.speed*(S.wave==='steady'?1:2.5);if(t>span())t=S.wave==='steady'?t%1:0;dirty=true;slow=slow*.95+(ms-last)*.05;if(slow>45&&slow<400&&res>.4){res*=.8;slow=20}}
+ last=ms;if(dirty){dirty=false;draw()}requestAnimationFrame(tick)}
+function start(d){let o=d&&d.sources?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(o&&Array.isArray(o.sources))S={...S,...o};rows();pl();refresh();requestAnimationFrame(tick)}
+new ResizeObserver(()=>{dirty=true;if(tr)readouts()}).observe(st);
+const theme=()=>{calibrate();dirty=true};new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+window.sim={field,get S(){return S},set(o,tt){S={...S,...o};playing=false;t=tt??t;rows();SRC=src();paint.forEach(f=>f());calibrate();readouts();draw()},get ref(){return ref}};
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>S);if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+}
+</script></body></html>
